@@ -14,6 +14,7 @@ An agent sends the text inside the code and what it expects to pay, pays $0.01 i
 
 - **Try it:** [qris-guard.vercel.app](https://qris-guard.vercel.app), in English or Indonesian. The page buys real checks
   with test money on Stellar testnet, so you need no wallet.
+- **Watch it:** [the demo and the Wasit session](https://youtu.be/20vDg_WW9YI), 88 seconds.
 - **Test results:** Wasit passes X402-01 to X402-11 on Stellar testnet, and X402-01 to X402-05 on mainnet, where no
   payment has been made yet. The full output is in [docs/ux-session.md](docs/ux-session.md).
 
