@@ -1,5 +1,9 @@
 # QRIS Guard
 
+[![Wasit](https://github.com/fxjrin/qris-guard/actions/workflows/wasit.yml/badge.svg?branch=main)](https://github.com/fxjrin/qris-guard/actions/workflows/wasit.yml)
+
+![A QRIS stand on a shop counter, with another shop's code half stuck over the real one](public/images/share.jpg)
+
 A paid x402 service on Stellar that checks a QRIS payment code before an agent pays it.
 
 QRIS is Indonesia's national QR payment standard. A known scam puts a sticker with another merchant's code over the
@@ -8,8 +12,10 @@ real one. A person may notice the wrong name on the phone. An agent only sees a 
 An agent sends the text inside the code and what it expects to pay, pays $0.01 in USDC, and gets a verdict: `ok`,
 `caution` or `do_not_pay`, with the reasons.
 
-Try it at [qris-guard.vercel.app](https://qris-guard.vercel.app), in English or Indonesian. The page buys real checks
-with test money on Stellar testnet, so you need no wallet.
+- **Try it:** [qris-guard.vercel.app](https://qris-guard.vercel.app), in English or Indonesian. The page buys real checks
+  with test money on Stellar testnet, so you need no wallet.
+- **Test results:** Wasit passes X402-01 to X402-11 on Stellar testnet, and X402-01 to X402-05 on mainnet, where no
+  payment has been made yet. The full output is in [docs/ux-session.md](docs/ux-session.md).
 
 ## Request and answer
 
@@ -133,3 +139,6 @@ settings and the workflow. Built during the workshop, December 22 to 24, 2026: t
 ## License
 
 MIT. See `LICENSE`. The Plus Jakarta Sans font in `public/fonts` is under the SIL Open Font License.
+
+The QRIS and GPN logos on the sample prints are public domain files from Wikimedia Commons, and the marks belong to their
+owners. This project is not affiliated with Bank Indonesia, ASPI or GPN.
