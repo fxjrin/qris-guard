@@ -14,7 +14,7 @@
       "network": "stellar:testnet",
       "operatedByMe": true,
       "pinned": {
-        "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        "payTo": "GBXWEN7NNI7IFD5SN6NX5KRYWGPGOP7NLYKR66MSRMTFKE4HGVKVYP4F",
         "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
       }
     },
@@ -25,25 +25,35 @@
       "rpcUrl": "https://mainnet.sorobanrpc.com",
       "maxRunUsd": 1,
       "pinned": {
-        "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        "payTo": "GCQWWZFMKYIT3VVFVBTQ7OAIYHXZUF2TVP2HWNRLSJW52PQTZTWDZLWX",
         "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
       }
     }
   },
   "endpoints": [
     {
-      "name": "paid",
+      "name": "check",
       "protocol": "x402",
-      "path": "/paid",
+      "path": "/check",
       "method": "POST",
       "body": {
-        "topic": "stellar"
+        "payload": "00020101021226410015COM.EXAMPLE.WWW011893600000000000000151440014ID.CO.QRIS.WWW0215ID00000000000010303UMI5204581253033605405250005802ID5913WARUNG CONTOH6011BANJARMASIN63048A23",
+        "expected": {
+          "merchantName": "Warung Contoh",
+          "nmid": "ID0000000000001",
+          "amountRupiah": 25000
+        }
       },
       "reject": {
         "body": {
-          "note": "no topic here"
+          "payload": "00020101021226410015COM.EXAMPLE.WWW0118936000000000000001514",
+          "expected": {
+            "merchantName": "Warung Contoh",
+            "nmid": "ID0000000000001",
+            "amountRupiah": 25000
+          }
         },
-        "note": "a body without topic must be refused"
+        "note": "a cut-off QRIS code cannot be read, so it must be refused and not charged"
       }
     }
   ]

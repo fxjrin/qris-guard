@@ -1,14 +1,13 @@
 {
-  "name": "wasit-starter",
+  "name": "qris-guard",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A small x402 seller on Stellar, testnet and mainnet, with Wasit's config and GitHub workflow.",
+  "description": "A paid x402 service on Stellar that checks a QRIS payment code before an agent pays it.",
   "license": "MIT",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/*.test.mjs",
-    "test:template": "node --test test/template/*.test.mjs"
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "16.4.1",
@@ -19,5 +18,8 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "axios": "1.23.0"
   }
 }
