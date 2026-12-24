@@ -1,27 +1,30 @@
-// A small x402 seller on Stellar: one paid route, POST /paid, at $0.01 a call (the route is in src/routes.mjs).
+// Starts the seller: the paid route POST /check (src/routes.mjs) and the web page (src/site.mjs).
 //
-// The network is X402_NETWORK (stellar:testnet by default, or stellar:pubnet). The receiving address is read from
-// wasit.config.json (pinned.payTo of the environment on that network), so the seller and Wasit always agree.
-// The facilitator is OpenZeppelin's Built on Stellar facilitator when OZ_API_KEY is set; it pays the network fee,
-// so this server holds no Stellar secret key. On testnet without a key, the public x402.org facilitator is used.
+// The receiving address is read from wasit.config.json, so the seller and Wasit always agree. The facilitator settles
+// payments and pays the network fee, so selling needs no Stellar secret key. Only the page's optional test buyer has
+// one, and only on testnet.
 import fs from "node:fs";
 import express from "express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
+import { USDC_TESTNET_ADDRESS } from "@x402/stellar";
 import { LIFETIME_SECONDS, PRICE, ROUTE, createRoutes } from "./src/routes.mjs";
-import { SettingsError, chooseFacilitator, payToFor, readListen, readNetwork } from "./src/settings.mjs";
+import { createSite } from "./src/site.mjs";
+import { SettingsError, chooseFacilitator, payToFor, readDemoSecret, readListen, readNetwork } from "./src/settings.mjs";
 
 function stop(message) {
   console.error(`seller: ${message}`);
   process.exit(2);
 }
 
-let network, facilitator, payTo, environmentName, listen;
+let network, facilitator, payTo, environmentName, listen, demoSecret;
 try {
   network = readNetwork(process.env);
   facilitator = chooseFacilitator(network, process.env.OZ_API_KEY);
   // Removed from process.env so nothing this code starts inherits it. The operating system still shows the
   // environment the process was started with to the same user (and so does the npm process that started it).
   delete process.env.OZ_API_KEY;
+  demoSecret = readDemoSecret(process.env, network);
+  delete process.env.DEMO_PAYER_SECRET;
   const config = JSON.parse(fs.readFileSync(new URL("./wasit.config.json", import.meta.url), "utf8"));
   ({ payTo, environment: environmentName } = payToFor(config, network));
   listen = readListen(process.env, network);
@@ -63,6 +66,12 @@ console.log(
 
 const app = express();
 app.disable("x-powered-by");
+const demo = demoSecret && {
+  secret: demoSecret,
+  url: `http://127.0.0.1:${listen.port}${ROUTE}`,
+  limits: { network, asset: USDC_TESTNET_ADDRESS, payTo, maxAmount: 100000n },
+};
+app.use(createSite({ demo }));
 app.use(createRoutes({ facilitatorClient, network, payTo }));
 app.listen(listen.port, listen.host, () => {
   console.log(
