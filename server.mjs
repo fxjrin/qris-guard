@@ -66,9 +66,12 @@ console.log(
 
 const app = express();
 app.disable("x-powered-by");
+// On Vercel the page's buyer pays through the public address, because a function has no port of its own
+const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+if (productionHost) app.set("trust proxy", 1); // the 402 offer names the https address the caller used
 const demo = demoSecret && {
   secret: demoSecret,
-  url: `http://127.0.0.1:${listen.port}${ROUTE}`,
+  url: `${productionHost ? `https://${productionHost}` : `http://127.0.0.1:${listen.port}`}${ROUTE}`,
   limits: { network, asset: USDC_TESTNET_ADDRESS, payTo, maxAmount: 100000n },
 };
 app.use(createSite({ demo }));
