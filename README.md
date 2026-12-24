@@ -8,6 +8,9 @@ real one. A person may notice the wrong name on the phone. An agent only sees a 
 An agent sends the text inside the code and what it expects to pay, pays $0.01 in USDC, and gets a verdict: `ok`,
 `caution` or `do_not_pay`, with the reasons.
 
+Try it at [qris-guard.vercel.app](https://qris-guard.vercel.app), in English or Indonesian. The page buys real checks
+with test money on Stellar testnet, so you need no wallet.
+
 ## Request and answer
 
 `POST /check`

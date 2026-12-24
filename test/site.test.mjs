@@ -21,7 +21,7 @@ const demo = { secret: "unused", url: "unused", limits: {} };
 
 test("the page, its script, its samples and the QR reader are served", async () => {
   await withSite({ demo: null }, async (base) => {
-    for (const file of ["/", "/app.js", "/styles.css", "/vendor/jsqr.js", "/examples/swapped.json", "/samples/swapped.svg"]) {
+    for (const file of ["/", "/app.js", "/i18n.js", "/styles.css", "/vendor/jsqr.js", "/examples/swapped.json", "/samples/swapped.svg"]) {
       assert.equal((await fetch(base + file)).status, 200, file);
     }
     for (const file of ["/wasit.config.json", "/server.mjs", "/examples/../package.json"]) {

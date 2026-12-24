@@ -1,7 +1,15 @@
+import { language, setLanguage, t } from "/i18n.js";
+
 const $ = (id) => document.getElementById(id);
 const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
-const VERDICTS = { ok: "Ok to pay", caution: "Be careful", do_not_pay: "Do not pay" };
+const ICONS = { ok: "ok", caution: "warn", do_not_pay: "off" };
+const COMPARED = ["name-mismatch", "name-partial", "nmid-mismatch", "amount-mismatch"];
 const MAX_SIDE = 1600; // large phone photos make the reader slow without making it better
+
+let drawAnswer = showEmpty;
+let photoNote = "privacy";
+let paying = false;
+let canBuy = true;
 
 function element(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -9,13 +17,80 @@ function element(tag, props = {}, ...children) {
   return node;
 }
 
-function showAnswer(state, ...children) {
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  svg.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+// Kept as a function, so a change of language can draw the same answer again
+function show(draw) {
+  drawAnswer = draw;
+  draw();
+}
+
+function answer(state, ...children) {
   $("result").dataset.state = state;
   $("answer").replaceChildren(...children);
 }
 
-function reset(message = "Press the button to buy a check.") {
-  showAnswer("empty", element("p", { className: "quiet", textContent: message }));
+function showEmpty() {
+  answer("empty",
+    element("p", { textContent: t("empty") }),
+    element("ul", { className: "compare" }, ...["pays", "nmid", "amount"].map((key) => element("li", {}, icon("none"), element("span", { textContent: t(key) })))));
+}
+
+function showProblem(key) {
+  answer("empty", element("p", { textContent: t(key) }));
+}
+
+function showPaying() {
+  answer("paying", element("p", { textContent: t("paying") }), element("div", { className: "track" }));
+}
+
+function verdictLine(name, title, note) {
+  return element("div", { className: "verdict" }, icon(name), element("div", {}, element("strong", { textContent: title }), element("p", { textContent: note })));
+}
+
+function compareRow(label, found, expected, off) {
+  const state = off ? "off" : expected ? "same" : "";
+  const note = off ? `${t("expected")} ${expected}` : expected ? null : t("skipped");
+  return element("li", { className: state },
+    icon({ off: "off", same: "ok" }[state] ?? "none"),
+    element("span", { textContent: label }),
+    element("b", { textContent: found }),
+    ...(note ? [element("span", { textContent: note })] : []));
+}
+
+function showVerdict({ verdict, findings, qris, transaction }, expected) {
+  const has = (code) => findings.some((finding) => finding.code === code);
+  const others = findings.filter((finding) => !COMPARED.includes(finding.code));
+  const amount = qris.amountRupiah === null ? t("noAmount") : rupiah.format(qris.amountRupiah);
+  const link = element("a", { href: `https://stellar.expert/explorer/testnet/tx/${transaction}`, target: "_blank", rel: "noreferrer", textContent: t("explorer") });
+  answer(verdict,
+    verdictLine(ICONS[verdict], t(verdict), t(`${verdict}Note`)),
+    ...(others.length ? [element("ul", { className: "reasons" }, ...others.map(({ code, message }) => element("li", { textContent: t("findings")[code] ?? message })))] : []),
+    element("ul", { className: "compare" },
+      compareRow(t("pays"), `${qris.merchant.name}, ${qris.merchant.city}`, expected.merchantName, has("name-mismatch") || has("name-partial")),
+      compareRow(t("nmid"), qris.merchant.nmid ?? t("missing"), expected.nmid, has("nmid-mismatch")),
+      compareRow(t("amount"), amount, expected.amountRupiah && rupiah.format(expected.amountRupiah), has("amount-mismatch"))),
+    element("p", { className: "receipt" }, `${t("receipt")} `, link));
+}
+
+function showRefused(status, error) {
+  answer("refused",
+    verdictLine("warn", t("refused"), t(status === 422 ? "unreadable" : "invalid")),
+    element("p", { className: "note", lang: "en", textContent: error }));
+}
+
+function drawControls() {
+  $("buy").disabled = paying || !canBuy;
+  $("buy").textContent = t(paying ? "buying" : "buy");
+  $("note").textContent = t(canBuy ? "testMoney" : "off");
+  $("photo-note").textContent = t(photoNote);
 }
 
 function markSample(name) {
@@ -31,9 +106,10 @@ async function loadSample(name) {
   $("merchantName").value = expected.merchantName;
   $("nmid").value = expected.nmid;
   $("amountRupiah").value = expected.amountRupiah;
-  $("drop-text").textContent = "Upload a photo of a QRIS code";
+  photoNote = "privacy";
   markSample(name);
-  reset();
+  drawControls();
+  show(showEmpty);
 }
 
 async function readPicture(file) {
@@ -50,13 +126,14 @@ async function readPicture(file) {
 
 async function usePicture(file) {
   markSample(null);
-  reset();
   const text = await readPicture(file).catch(() => null);
   URL.revokeObjectURL($("picture").src);
   $("picture").src = URL.createObjectURL(file);
   $("payload").value = text ?? "";
   for (const id of ["merchantName", "nmid", "amountRupiah"]) $(id).value = "";
-  $("drop-text").textContent = text ? "Code read. The photo stays in your browser." : "No QR code found. Try a closer, sharper photo.";
+  photoNote = text ? "read" : "unread";
+  drawControls();
+  show(showEmpty);
 }
 
 function readForm() {
@@ -68,66 +145,43 @@ function readForm() {
   return { payload: $("payload").value.trim(), expected };
 }
 
-function compareRow(label, found, expected, off) {
-  const cell = element("td", {}, found);
-  if (off) cell.append(element("small", { textContent: `You expected ${expected}` }));
-  return element("tr", { className: off ? "off" : "" }, element("th", { scope: "row", textContent: label }), cell);
-}
-
-function showVerdict({ verdict, findings, qris, transaction }, expected) {
-  const has = (code) => findings.some((finding) => finding.code === code);
-  const amount = qris.amountRupiah === null ? "Not in the code" : rupiah.format(qris.amountRupiah);
-  const table = element("table", { className: "compare" }, element("tbody", {},
-    compareRow("Pays", `${qris.merchant.name}, ${qris.merchant.city}`, expected.merchantName, has("name-mismatch") || has("name-partial")),
-    compareRow("NMID", qris.merchant.nmid ?? "Missing", expected.nmid, has("nmid-mismatch")),
-    compareRow("Amount", amount, rupiah.format(expected.amountRupiah ?? 0), has("amount-mismatch")),
-  ));
-  const compared = ["name-mismatch", "name-partial", "nmid-mismatch", "amount-mismatch"];
-  const others = findings.filter((finding) => !compared.includes(finding.code));
-  const link = element("a", { href: `https://stellar.expert/explorer/testnet/tx/${transaction}`, target: "_blank", rel: "noreferrer", textContent: "See the payment on Stellar" });
-  showAnswer(
-    verdict,
-    element("p", { className: "verdict", textContent: VERDICTS[verdict] }),
-    table,
-    ...(others.length ? [element("ul", { className: "reasons" }, ...others.map((finding) => element("li", { textContent: finding.message })))] : []),
-    element("p", { className: "receipt" }, "Paid $0.01 in test USDC. ", link),
-  );
-}
-
 async function buy(event) {
   event.preventDefault();
   const request = readForm();
-  if (!request.payload) {
-    reset("Add a code first: pick a sample, upload a photo or paste the text.");
-    return;
-  }
-  $("buy").disabled = true;
-  $("buy").textContent = "Paying and checking";
-  reset("Paying on Stellar. This takes a few seconds.");
+  if (!request.payload) return show(() => showProblem("needCode"));
+  paying = true;
+  drawControls();
+  show(showPaying);
+  // On narrow screens the answer is below the button, out of view
+  if (matchMedia("(max-width: 980px)").matches) $("result").scrollIntoView({ block: "center" });
   try {
     const response = await fetch("/demo/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request) });
     const result = await response.json();
-    if (response.ok) showVerdict(result, request.expected);
-    else if (result.charged === false) {
-      showAnswer("refused",
-        element("p", { className: "verdict", textContent: "No answer, no charge" }),
-        element("p", { textContent: response.status === 422 ? "This text is not a complete QRIS code, so there was nothing to check." : "Something in the form is not valid." }),
-        element("p", { className: "quiet", textContent: `Details: ${result.error}` }));
-    } else reset(result.error);
+    if (response.ok) show(() => showVerdict(result, request.expected));
+    else if (result.charged === false) show(() => showRefused(response.status, result.error));
+    else show(() => showProblem(response.status === 429 ? "busy" : "failed"));
   } catch {
-    reset("The server did not answer. Try again.");
+    show(() => showProblem("offline"));
   } finally {
-    $("buy").disabled = !buying;
-    $("buy").textContent = "Check for $0.01";
+    paying = false;
+    drawControls();
   }
 }
 
+function changeLanguage(code) {
+  setLanguage(code);
+  drawControls();
+  drawAnswer();
+}
+
 $("checker").addEventListener("submit", buy);
-$("file").addEventListener("change", (event) => {
-  const [file] = event.target.files;
-  if (file) usePicture(file);
-  event.target.value = "";
-});
+for (const id of ["file", "camera"]) {
+  $(id).addEventListener("change", (event) => {
+    const [file] = event.target.files;
+    if (file) usePicture(file);
+    event.target.value = "";
+  });
+}
 for (const type of ["dragover", "dragleave", "drop"]) {
   $("drop").addEventListener(type, (event) => {
     event.preventDefault();
@@ -138,11 +192,16 @@ for (const type of ["dragover", "dragleave", "drop"]) {
 for (const button of document.querySelectorAll("[data-sample]")) {
   button.addEventListener("click", () => loadSample(button.dataset.sample));
 }
-$("payload").addEventListener("input", () => markSample(null));
-
-const { buying } = await (await fetch("/demo")).json();
-if (!buying) {
-  $("buy").disabled = true;
-  $("note").textContent = "Buying from this page is off on this server. Use the agent in the repository.";
+for (const button of document.querySelectorAll("[data-lang]")) {
+  button.addEventListener("click", () => changeLanguage(button.dataset.lang));
 }
+$("payload").addEventListener("input", () => markSample(null));
+$("copy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("request").textContent);
+  $("copy").textContent = t("copied");
+  setTimeout(() => ($("copy").textContent = t("copy")), 1500);
+});
+
+changeLanguage(language);
+canBuy = (await (await fetch("/demo")).json()).buying;
 await loadSample("swapped");

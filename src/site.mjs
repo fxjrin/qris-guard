@@ -17,9 +17,12 @@ export function createSite({ demo, buy = buyCheck }) {
 
   router.use((_req, res, next) => {
     res.set({
+      // vercel.json repeats these for the files Vercel serves without this router
       "content-security-policy": "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
+      "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+      "cross-origin-opener-policy": "same-origin",
     });
     next();
   });

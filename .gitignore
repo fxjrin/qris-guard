@@ -7,3 +7,5 @@ wasit-report*.json
 .DS_Store
 *.txt
 ledgers/
+.vercel
+.env*
