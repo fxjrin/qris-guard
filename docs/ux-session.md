@@ -1,7 +1,7 @@
 # Using Wasit on QRIS Guard
 
 Notes of the session on 2026-12-24, on macOS with Node 24 and Wasit 0.8.0. The output is complete, except
-that transaction hashes are shown as links.
+that transaction hashes are shown as links. A [recording](https://youtu.be/20vDg_WW9YI) shows the same commands, run again later that day.
 
 ## 1. The free checks on testnet
 
@@ -133,6 +133,9 @@ Result: 1 graded (exit 0).
   asks for older versions of `@stellar/stellar-sdk` and `mppx`. Later runs used the npm cache and were clean.
 - `npm audit` reported 3 high severity vulnerabilities in the starter's packages. All came from axios under
   `@stellar/stellar-sdk` 16.4.1. An npm override to axios 1.23.0 brings it to 0, and all 11 checks still pass.
+- One CI run on `main` failed at X402-10 with `Check could not run (harness): XDR Read Error: exceeded max decoding
+  depth`, while the other 10 checks passed. [The same run](https://github.com/fxjrin/qris-guard/actions/runs/51590060942)
+  passed all 11 when the job was started again without a change. The cause is not known.
 
 ## What was tried
 
