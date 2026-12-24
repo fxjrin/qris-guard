@@ -1,0 +1,8 @@
+{
+  "payload": "00020101021226410015COM.EXAMPLE.WWW0118936000000000000001514",
+  "expected": {
+    "merchantName": "Warung Contoh",
+    "nmid": "ID0000000000001",
+    "amountRupiah": 25000
+  }
+}
