@@ -94,6 +94,39 @@ Result: 1 graded (exit 0).
 
 About a minute in, the run says that X402-11 is waiting for an authorization to expire. The results print together at the end.
 
+## 3. The free checks on mainnet
+
+2026-12-24 12:51 UTC. The seller ran on this Mac with `X402_NETWORK=stellar:pubnet` and an OpenZeppelin key in its
+environment. Nothing was signed or paid. X402-01 to X402-05 pass.
+
+```text
+$ npx -y @wasit-dev/cli@0.8.0 run --read-only --env mainnet
+Environment mainnet: http://127.0.0.1:4414
+Network: stellar:pubnet (mainnet)
+RPC: https://mainnet.sorobanrpc.com (origin only)
+Per-run cap: $1
+Endpoints: 1
+  check  x402  POST /check
+Tier: read-only. The payment checks were not run, and nothing was signed.
+
+check  x402  POST /check: conformant
+  PASS  X402-01  402 Response Status
+        Server responded with 402 as required.
+  PASS  X402-02  Payment Header Present
+        Payment header found.
+  PASS  X402-03  Header Payload Decodable
+        Header decoded to valid JSON.
+  PASS  X402-04  Required Fields Present
+        All required v2 fields present.
+  PASS  X402-05  Network Identifier Valid
+        Network identifier "stellar:pubnet" is valid.
+  SKIP  X402-06, X402-07, X402-08, X402-09, X402-10, X402-11
+        Skipped: the read-only tier makes no payment and signs nothing; this check needs a payer key and the payment tier
+
+Summary: 1 graded.
+Result: 1 graded (exit 0).
+```
+
 ## What got in the way
 
 - The first run printed 42 lines of npm `ERESOLVE` warnings before the first line from Wasit, because `@stellar/mpp` 0.7.1
