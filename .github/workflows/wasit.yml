@@ -9,7 +9,7 @@
 #   without it the job says so and stops. Never on a pull request, so that key never reaches code under review.
 # - mainnet-paid: by hand only ("mainnet-paid"), the paid checks on Stellar mainnet against your deployed seller
 #   (real USDC, at most $1 a payment and $5 a run). The payer key is the secret WASIT_MAINNET_PAYER_SECRET of the
-#   GitHub environment "wasit-mainnet", limited to main and with a required reviewer. See README, Step 7.
+#   GitHub environment "wasit-mainnet", limited to main and with a required reviewer. See Step 7 of the wasit-starter README.
 #
 # Limit: code that ran earlier in a job (here, npm ci with install scripts off) runs as the same user as Wasit.
 name: Wasit
@@ -84,7 +84,7 @@ jobs:
           OZ_MAINNET_API_KEY: ${{ secrets.OZ_MAINNET_API_KEY }}
         run: |
           if [ -z "$OZ_MAINNET_API_KEY" ]; then
-            echo "::notice title=Wasit mainnet read-only not run::Add the repository secret OZ_MAINNET_API_KEY (your OpenZeppelin mainnet key) to run the read-only checks on Stellar mainnet. See README, Step 6."
+            echo "::notice title=Wasit mainnet read-only not run::Add the repository secret OZ_MAINNET_API_KEY (your OpenZeppelin mainnet key) to run the read-only checks on Stellar mainnet. See Step 6 of the wasit-starter README."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"

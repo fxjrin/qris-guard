@@ -1,5 +1,5 @@
 // The seller's settings, kept apart from the server so they can be tested without a network.
-// Nothing here reads a secret except OZ_API_KEY, and nothing here prints one.
+// The secrets read here (OZ_API_KEY and DEMO_PAYER_SECRET) are never printed.
 import { StrKey } from "@stellar/stellar-sdk";
 
 /** The two networks this seller can advertise. Testnet is the default. */
@@ -54,6 +54,15 @@ export function chooseFacilitator(network, apiKey) {
   );
 }
 
+/** DEMO_PAYER_SECRET: the test buyer behind the web page. Null when unset. Refused on mainnet. */
+export function readDemoSecret(env, network) {
+  const secret = String(env.DEMO_PAYER_SECRET ?? "").trim();
+  if (secret === "") return null;
+  if (network !== "stellar:testnet") throw new SettingsError("DEMO_PAYER_SECRET is for testnet only: unset it on mainnet.");
+  if (!StrKey.isValidEd25519SecretSeed(secret)) throw new SettingsError("DEMO_PAYER_SECRET is not a Stellar secret key.");
+  return secret;
+}
+
 /**
  * The receiving address, read from wasit.config.json: `pinned.payTo` of the environments on this network. Several
  * environments may share a network (on this machine and deployed, say), as long as they pin the same address.
@@ -73,7 +82,7 @@ export function payToFor(config, network) {
     if (payTo === PLACEHOLDER_PAY_TO) {
       throw new SettingsError(
         `wasit.config.json: environments.${name}.pinned.payTo is still the template's placeholder. ` +
-          "Put your own receiving address there (an account with the USDC trustline on this network). See README, step 2.",
+          "Put your own receiving address there (an account with the USDC trustline on this network). See the README.",
       );
     }
   }

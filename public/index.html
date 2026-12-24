@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QRIS Guard</title>
+    <meta name="description" content="Check who a QRIS code pays before your agent pays it. One cent a check, over x402 on Stellar." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/vendor/jsqr.js" defer></script>
+    <script src="/app.js" type="module"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />QRIS Guard</a>
+      <nav><a href="#api">API</a><a href="https://github.com/fxjrin/qris-guard">GitHub</a></nav>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1>Check who a QRIS code pays, before your agent pays it.</h1>
+        <p>A sticker can hide the real code. A person might notice the wrong name. An agent only sees text.</p>
+      </section>
+
+      <form id="checker" class="checker" novalidate>
+        <section class="panel" aria-labelledby="code-title">
+          <h2 id="code-title">The code</h2>
+          <div class="samples" role="group" aria-label="Sample codes">
+            <button type="button" data-sample="matching">Real code</button>
+            <button type="button" data-sample="swapped">Swapped sticker</button>
+            <button type="button" data-sample="edited-amount">Edited amount</button>
+            <button type="button" data-sample="cut-off">Cut off</button>
+          </div>
+          <label class="drop" id="drop">
+            <img id="picture" src="/samples/swapped.svg" alt="The QRIS code to check" />
+            <input id="file" type="file" accept="image/*" />
+            <span id="drop-text">Upload a photo of a QRIS code</span>
+          </label>
+          <label class="field">Text inside the code
+            <textarea id="payload" name="payload" rows="4" maxlength="512" spellcheck="false" autocomplete="off" required></textarea>
+          </label>
+        </section>
+
+        <section class="panel" aria-labelledby="expect-title">
+          <h2 id="expect-title">What you expect</h2>
+          <label class="field">Merchant name<input id="merchantName" maxlength="100" autocomplete="off" /></label>
+          <label class="field">Merchant ID (NMID)<input id="nmid" maxlength="20" autocomplete="off" spellcheck="false" /></label>
+          <label class="field">Amount in rupiah<input id="amountRupiah" inputmode="numeric" maxlength="13" autocomplete="off" /></label>
+          <button class="buy" id="buy" type="submit">Check for $0.01</button>
+          <p class="note" id="note">Paid with test money on Stellar testnet.</p>
+        </section>
+
+        <section class="panel result" id="result" aria-live="polite" data-state="empty">
+          <h2>The answer</h2>
+          <div id="answer"><p class="quiet">Press the button to buy a check.</p></div>
+        </section>
+      </form>
+
+      <section class="steps" aria-label="How it works">
+        <article><h2>Ask</h2><p>The agent sends the code's text and who it expects to pay.</p></article>
+        <article><h2>Pay</h2><p>It pays one cent in USDC over x402. No account, no API key.</p></article>
+        <article><h2>Decide</h2><p>It gets <strong>ok</strong>, <strong>caution</strong> or <strong>do not pay</strong>. A code that cannot be read costs nothing.</p></article>
+      </section>
+
+      <section class="api" id="api">
+        <div>
+          <h2>One paid route</h2>
+          <p>Send <code>POST /check</code>. Without a payment it answers 402 with the price, and an x402 client does the rest.</p>
+          <p>Only the code's text is required. What you expect should come from an invoice or an earlier payment, never from the code itself.</p>
+        </div>
+        <pre tabindex="0"><code>POST /check
+
+{
+  "payload": "00020101021226...",
+  "expected": {
+    "merchantName": "Warung Contoh",
+    "nmid": "ID0000000000001",
+    "amountRupiah": 25000
+  }
+}</code></pre>
+      </section>
+
+      <section class="limits">
+        <h2>What it cannot tell you</h2>
+        <p>An ok means the code is intact and matches what you expected. It does not prove that the merchant is honest, and nothing is looked up in the national merchant registry.</p>
+      </section>
+    </main>
+    <footer>The merchants in the samples are invented. Open source under the MIT license.</footer>
+  </body>
+</html>
