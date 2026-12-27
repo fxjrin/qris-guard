@@ -127,6 +127,65 @@ Summary: 1 graded.
 Result: 1 graded (exit 0).
 ```
 
+## 4. The paid checks on mainnet
+
+2026-12-27, 09:41 to 09:43 UTC, with real USDC. The seller ran on this Mac. The payer is an account made for this run, and
+the receiving address belongs to Wasit Labs, who sent the funds. X402-01 to X402-11 pass, and one payment of 0.01 USDC
+settled: [the transaction](https://stellar.expert/explorer/public/tx/ea85b6a86b9628bc4d2a170acb1c3544c60ac20ab23fb516bad6eccf70f85734).
+
+```text
+$ npx -y @wasit-dev/cli@0.8.0 run --mainnet --env mainnet --ledger-dir ~/Developer/center/qris-guard/mainnet/ledgers
+MAINNET RUN on stellar:pubnet: real funds. Payer GAOCQDACD6AIT6VHNYKIXZQPETNAC7W27HGFCVEEHEXFSV74KZADHK7W; pays only GDAQ5TDRWB2GJ5OKN4QZKGJDUKZ5MTUTQNO2H6SD3RIMMZXIGQI2RBCA in USDC; at most $1.00 per payment; at most $1.00 this run. The plan is read next; nothing is signed before it passes.
+MAINNET RUN on stellar:pubnet: real funds. Payer GAOCQDACD6AIT6VHNYKIXZQPETNAC7W27HGFCVEEHEXFSV74KZADHK7W; pays only GDAQ5TDRWB2GJ5OKN4QZKGJDUKZ5MTUTQNO2H6SD3RIMMZXIGQI2RBCA in USDC; at most $1.00 per payment; this run could spend up to $0.045 of the $1.00 cap.
+Caps: $1.00 a payment, $1.00 this run (maxRunUsd).
+Pinned: payTo GDAQ5TDRWB2GJ5OKN4QZKGJDUKZ5MTUTQNO2H6SD3RIMMZXIGQI2RBCA, asset CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75.
+Mainnet: payer GAOCQDACD6AIT6VHNYKIXZQPETNAC7W27HGFCVEEHEXFSV74KZADHK7W holds $0.10 in USDC (1000000 base units, the RPC and public Horizon agree) and 20000900 stroops of XLM.
+Mainnet: hosts contacted beside the service: the RPC https://mainnet.sorobanrpc.com and public Horizon https://horizon.stellar.org; latest ledger 66214605 (RPC) and 66214605 (Horizon).
+Mainnet: funds: the payer holds $0.10 in USDC; this run needs at least $0.02 to finish its checks (the prices, $0.01, plus the highest price again, $0.01): $0.08 above it; worst case $0.045.
+  check at http://127.0.0.1:4414/check: pays "GDAQ5TDRWB2GJ5OKN4QZKGJDUKZ5MTUTQNO2H6SD3RIMMZXIGQI2RBCA" in "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75", up to $0.045
+    X402-06 100000, X402-07 100000, X402-09 50000, X402-10 100000, X402-11 100000 (base units)
+Worst case: $0.045 of $1.00.
+Ledger: ~/Developer/center/qris-guard/mainnet/ledgers/wasit-ledger-2026-12-27T09-41-43.738Z.json: every signature is written there before the key signs.
+X402-11: the payment was sent with the request the service must refuse (HTTP 422); reading the chain once a ledger until its authorization expires at ledger 66214627, for at most 360 s.
+Waiting until ledger 66214627 has closed: every authorization this run signed has expired by then. Then the payer's balances after are read on public Horizon.
+Ledger: consistent: the payer's USDC went down by exactly the settlements this run verified (100000 base units), and its XLM did not move. ~/Developer/center/qris-guard/mainnet/ledgers/wasit-ledger-2026-12-27T09-41-43.738Z.json
+Environment mainnet: http://127.0.0.1:4414
+Network: stellar:pubnet (mainnet)
+RPC: https://mainnet.sorobanrpc.com (origin only)
+Per-run cap: $1
+Endpoints: 1
+  check  x402  POST /check
+Tier: MAINNET payment on stellar:pubnet: real funds. The run charged $0.045 of the $1.00 cap, at most $1.00 a payment; every signature is counted as if it settled.
+
+check  x402  POST /check: conformant
+  PASS  X402-01  402 Response Status
+        Server responded with 402 as required.
+  PASS  X402-02  Payment Header Present
+        Payment header found.
+  PASS  X402-03  Header Payload Decodable
+        Header decoded to valid JSON.
+  PASS  X402-04  Required Fields Present
+        All required v2 fields present.
+  PASS  X402-05  Network Identifier Valid
+        Network identifier "stellar:pubnet" is valid.
+  PASS  X402-06  Signature Resubmit Accepted
+        Valid payment accepted (HTTP 200) and settled on-chain for exactly the advertised 100000 base units of CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75 to GDAQ5TDRWB2GJ5OKN4QZKGJDUKZ5MTUTQNO2H6SD3RIMMZXIGQI2RBCA, verified from the transfer event (tx https://stellar.expert/explorer/public/tx/ea85b6a86b9628bc4d2a170acb1c3544c60ac20ab23fb516bad6eccf70f85734).
+  PASS  X402-07  Invalid Signature Rejected
+        Payment with a corrupted authorization signature correctly rejected (HTTP 402: invalid_exact_stellar_payload_simulation_failed).
+  PASS  X402-08  Payment Replay Rejected
+        The same payment, sent again, was refused (HTTP 402: invalid_exact_stellar_payload_simulation_failed).
+  PASS  X402-09  Underpayment Rejected
+        A validly signed payment for 50000 of the advertised 100000 base units was refused (HTTP 402: invalid_exact_stellar_payload_wrong_amount).
+  PASS  X402-10  Expired Authorization Rejected
+        A payment whose authorization had expired was refused (HTTP 402: invalid_exact_stellar_payload_auth_already_expired).
+  PASS  X402-11  Rejected Request Not Settled
+        The request the config declares invalid was refused (HTTP 422: payload: expected a tag and a length at position 57), and the payment was not taken: its authorization expired at ledger 66214627 unused (read at ledger 66214628, in the same read that found X402-06's used authorization); no transfer of it to payTo was recorded, and the payer's balance did not fall by it.
+
+Summary: 1 graded.
+Note: Run ledger wasit-ledger-2026-12-27T09-41-43.738Z.json: consistent with the payer's balances on public Horizon.
+Result: 1 graded (exit 0).
+```
+
 ## What got in the way
 
 - The first run printed 42 lines of npm `ERESOLVE` warnings before the first line from Wasit, because `@stellar/mpp` 0.7.1
