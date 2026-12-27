@@ -6,6 +6,19 @@
       "includeFiles": "{public,examples,node_modules/jsqr/dist}/**"
     }
   },
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "qris-guard-mainnet.vercel.app"
+        }
+      ],
+      "destination": "https://qris-guard.vercel.app",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
